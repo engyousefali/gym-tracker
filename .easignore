@@ -26,3 +26,4 @@ example
 # Editor / assistant settings
 .vscode/
 .claude/
+imports/

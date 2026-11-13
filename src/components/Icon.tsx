@@ -11,11 +11,15 @@ const ROTATION: Record<Direction, string> = {
   up: '-45deg',
 };
 
-/** Line chevron drawn with borders, so no icon/SVG dependency is needed. */
+/**
+ * Line chevron drawn with borders, so no icon/SVG dependency is needed. `direction: 'ltr'` keeps the
+ * RTL screen from swapping its right border to the left, which would turn every arrow by 90°.
+ */
 export function Chevron({ direction, size = 10, color = colors.text }: { direction: Direction; size?: number; color?: string }) {
   return (
     <View
       style={{
+        direction: 'ltr',
         width: size,
         height: size,
         borderTopWidth: 2,
@@ -31,6 +35,7 @@ export function CheckIcon({ size = 30, color = colors.onAccent }: { size?: numbe
   return (
     <View
       style={{
+        direction: 'ltr', // see Chevron
         width: size * 0.45,
         height: size * 0.8,
         borderBottomWidth: 3,

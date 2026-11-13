@@ -49,7 +49,8 @@ export default function SettingsScreen() {
         return;
       }
       const sessionCount = new Set(rows.map((r) => `${r.date}|${r.day}`)).size;
-      const summary = `${countAr(sessionCount, EXERCISES)} · ${countAr(rows.length, SETS)}`;
+      const setRows = rows.filter((r) => r.weight != null || r.reps != null).length;
+      const summary = `${countAr(sessionCount, EXERCISES)} · ${countAr(setRows, SETS)}`;
       const skippedLines = errors.length ? `\n\n${errors.length} سطر فيهم مشاكل وهيتسابوا:\n${errorText}` : '';
       Alert.alert('تستورد الملف ده؟', summary + skippedLines, [
         { text: 'لأ', style: 'cancel' },

@@ -1,12 +1,15 @@
 import type { Unit } from '@/db/schema';
 import { parseNumber } from '@/lib/number';
 
-/** One set from the CSV (see DOCUMENTATION.md: date,day,exercise,equipment,set,weight,unit,reps). */
+/**
+ * One set from the CSV (see DOCUMENTATION.md: date,day,exercise,equipment,set,weight,unit,reps).
+ * A row without weight and reps only records that the exercise (or, without an exercise, the day) happened.
+ */
 export type ImportRow = {
   line: number;
   date: string; // YYYY-MM-DD
   day: string;
-  exercise: string;
+  exercise: string | null;
   equipment: string | null;
   setNumber: number | null; // null → numbered in file order
   weight: number | null;
@@ -110,7 +113,6 @@ export function parseWorkoutCsv(text: string): { rows: ImportRow[]; errors: Impo
     const day = get('day');
     const exercise = get('exercise');
     if (!day) return errors.push({ line, message: 'اسم اليوم فاضي' });
-    if (!exercise) return errors.push({ line, message: 'اسم التمرين فاضي' });
 
     const unitText = get('unit').toLowerCase();
     const unit = unitText ? UNIT_WORDS[unitText] : null;
@@ -121,14 +123,16 @@ export function parseWorkoutCsv(text: string): { rows: ImportRow[]; errors: Impo
     const setNum = parseNumber(get('set'));
     if (get('weight') && weight == null) return errors.push({ line, message: `وزن غلط "${get('weight')}"` });
     if (get('reps') && repsNum == null) return errors.push({ line, message: `عدات غلط "${get('reps')}"` });
-    if (weight == null && repsNum == null) return errors.push({ line, message: 'مفيش وزن ولا عدات' });
+    if (!exercise && (weight != null || repsNum != null)) {
+      return errors.push({ line, message: 'فيه وزن أو عدات من غير اسم تمرين' });
+    }
 
     rows.push({
       line,
       date,
       day,
-      exercise,
-      equipment: get('equipment') || null,
+      exercise: exercise || null,
+      equipment: exercise ? get('equipment') || null : null,
       setNumber: setNum != null && setNum >= 1 ? Math.round(setNum) : null,
       weight,
       unit,

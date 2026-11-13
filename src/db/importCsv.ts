@@ -72,6 +72,7 @@ export function importWorkouts(rows: ImportRow[]): ImportResult {
 
       const blocks = new Map<string, { exId: number; variantId: number | null; unit: Unit; rows: ImportRow[] }>();
       for (const r of g.rows) {
+        if (!r.exercise) continue; // a day-only row: the session alone records the workout
         const exId = exerciseId(r.exercise);
         const variant = r.equipment ? variantFor(exId, r.exercise, r.equipment, r.unit) : null;
         const unit: Unit = r.unit ?? variant?.defaultUnit ?? 'kg';
@@ -87,8 +88,12 @@ export function importWorkouts(rows: ImportRow[]): ImportResult {
           .values({ sessionId, exerciseId: b.exId, variantId: b.variantId, unit: b.unit, sortOrder: order++ })
           .returning({ id: sessionExercises.id })
           .get().id;
-        // Explicit set numbers first (stable), then rows without one in file order; stored as 1..n.
-        const ordered = [...b.rows].sort((x, y) => (x.setNumber ?? Infinity) - (y.setNumber ?? Infinity));
+        // Rows without numbers only mark the exercise as done. Explicit set numbers first (stable),
+        // then rows without one in file order; stored as 1..n.
+        const ordered = b.rows
+          .filter((r) => r.weight != null || r.reps != null)
+          .sort((x, y) => (x.setNumber ?? Infinity) - (y.setNumber ?? Infinity));
+        if (ordered.length === 0) continue;
         tx.insert(sets)
           .values(
             ordered.map((r, i) => ({ sessionExerciseId: seId, setNumber: i + 1, weight: r.weight, reps: r.reps })),
