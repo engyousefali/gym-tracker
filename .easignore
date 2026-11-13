@@ -1,0 +1,28 @@
+# What EAS must not upload. Mirrors .gitignore (builds run with EAS_NO_VCS=1 until git is set up).
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*.local
+*.tsbuildinfo
+example
+/ios
+/android
+
+# Editor / assistant settings
+.vscode/
+.claude/
