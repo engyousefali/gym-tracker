@@ -274,4 +274,4 @@ src/
 - [x] خطوة 9: التقدّم
 - [x] زيادة: شاشة الأنظمة والمكتبة (رقم 8 في جدول الشاشات)
 - [ ] تجربة على الموبايل (EAS build) والملاحظات
-- [ ] Git و GitHub
+- [x] Git و GitHub (https://github.com/engyousefali/gym-tracker، private)

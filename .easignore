@@ -1,4 +1,4 @@
-# What EAS must not upload. Mirrors .gitignore (builds run with EAS_NO_VCS=1 until git is set up).
+# What EAS must not upload (when present, EAS reads this instead of .gitignore). Mirrors .gitignore.
 node_modules/
 .expo/
 dist/

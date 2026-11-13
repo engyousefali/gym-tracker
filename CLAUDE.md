@@ -9,7 +9,7 @@ The full spec is in `DOCUMENTATION.md` (written in Egyptian Arabic). Read it bef
 - At the start of a session, check the checklist in `DOCUMENTATION.md` to see which step is next.
 - When a step is done: run `npx tsc --noEmit`, fix errors, tick its checkbox in `DOCUMENTATION.md`, and summarize what changed.
 - Ask before adding a dependency that is not in the stack below. Install Expo packages with `npx expo install`.
-- No git / GitHub until the very end of the project (user's decision).
+- Git: `main` on https://github.com/engyousefali/gym-tracker (private). Commit messages in English.
 - Explain things to me in Egyptian Arabic; keep code, identifiers and commit messages in English.
 
 ## Stack
