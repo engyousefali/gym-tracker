@@ -47,7 +47,11 @@ export function ExerciseCard({ name, equipment, unit, sets, detailed }: Props) {
                 {s.setNumber}
               </AppText>
               <AppText weight="bold" size={15} style={styles.setMain}>
-                {s.weight != null ? `${formatNumber(s.weight)} ${UNIT_LABEL[unit]} × ${s.reps ?? '–'}` : `${s.reps ?? '–'} عدة`}
+                {s.durationSeconds != null
+                  ? formatDuration(s.durationSeconds)
+                  : s.weight != null
+                    ? `${formatNumber(s.weight)} ${UNIT_LABEL[unit]} × ${s.reps ?? '–'}`
+                    : `${s.reps ?? '–'} عدة`}
               </AppText>
               {s.restSeconds != null ? (
                 <AppText size={12} color={colors.muted}>

@@ -4,9 +4,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { ExercisePickerSheet } from '@/components/ExercisePickerSheet';
+import { ExercisePickerSheet, NEW_EXERCISE_FIELDS } from '@/components/ExercisePickerSheet';
+import { PromptModal } from '@/components/PromptModal';
 import { ReorderRow } from '@/components/ReorderRow';
 import { BottomBar, Screen, ScreenHeader } from '@/components/Screen';
+import { createExercise } from '@/db/library';
+import type { ExerciseKind } from '@/db/schema';
 import { useDbQuery } from '@/db/useDbQuery';
 import {
   addExerciseToSession,
@@ -27,6 +30,7 @@ export default function TodayScreen() {
   const list = useDbQuery(() => getSessionExercises(sessionId), [sessionId]);
   const library = useDbQuery(() => getLibrary(), []);
   const [adding, setAdding] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   if (!session) {
     return (
@@ -89,6 +93,21 @@ export default function TodayScreen() {
           setAdding(false);
         }}
         onClose={() => setAdding(false)}
+        onCreateNew={() => {
+          setAdding(false);
+          setCreating(true);
+        }}
+      />
+      {/* A new exercise goes into the library (for next time) and into this session only, not the template. */}
+      <PromptModal
+        visible={creating}
+        title="تمرين جديد"
+        fields={NEW_EXERCISE_FIELDS}
+        submitLabel="ضيفه"
+        onClose={() => setCreating(false)}
+        onSubmit={({ name, muscle, kind }) =>
+          addExerciseToSession(sessionId, createExercise(name, muscle, kind as ExerciseKind))
+        }
       />
     </Screen>
   );

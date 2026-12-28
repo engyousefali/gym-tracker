@@ -14,14 +14,17 @@ import {
   deleteVariant,
   getExerciseVariants,
   renameVariant,
+  setExerciseKind,
   setVariantDefaultUnit,
   updateExercise,
 } from '@/db/library';
 import { getExercise } from '@/db/progress';
-import { UNITS } from '@/db/schema';
+import { EXERCISE_KINDS, UNITS, type ExerciseKind } from '@/db/schema';
 import { useDbQuery } from '@/db/useDbQuery';
 import { countAr, TIMES } from '@/lib/arabic';
 import { colors } from '@/theme';
+
+const KIND_LABEL: Record<ExerciseKind, string> = { reps: 'وزن × عدات', time: 'وقت (كارديو / بلانك)' };
 
 type Prompt = { kind: 'exercise' } | { kind: 'newVariant' } | { kind: 'renameVariant'; id: number; name: string };
 
@@ -49,6 +52,8 @@ export default function LibraryExerciseScreen() {
     );
   }
 
+  const timed = exercise.kind === 'time';
+
   const confirmDeleteExercise = () =>
     Alert.alert(`تمسح "${exercise.name}"؟`, 'هيتشال من المكتبة ومن كل الأيام.', [
       { text: 'لأ', style: 'cancel' },
@@ -74,10 +79,34 @@ export default function LibraryExerciseScreen() {
       <ScreenHeader title={exercise.name} subtitle={exercise.muscle ?? undefined} />
       <ScrollView contentContainerStyle={styles.content}>
         <AppText weight="extrabold" size={17}>
+          بيتقاس بإيه؟
+        </AppText>
+        <View style={styles.kind} accessibilityRole="radiogroup" accessibilityLabel="بيتقاس بإيه؟">
+          {EXERCISE_KINDS.map((k) => {
+            const on = exercise.kind === k;
+            return (
+              <Pressable
+                key={k}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                onPress={() => setExerciseKind(exerciseId, k)}
+                style={[styles.kindBtn, on && styles.segOn]}
+              >
+                <AppText weight="bold" size={14} color={on ? colors.onAccent : colors.textSecondary}>
+                  {KIND_LABEL[k]}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <AppText weight="extrabold" size={17} style={styles.sectionGap}>
           الأدوات
         </AppText>
         <AppText size={13} color={colors.muted}>
-          الوحدة هنا هي اللي بتتختار لوحدها لما تختار الأداة وانت بتتمرن. اللي اتسجّل قبل كده مش بيتغيّر.
+          {timed
+            ? 'تمرين بالوقت: بتسجّل مدة كل مجموعة بالـ stopwatch، من غير وزن ولا وحدة.'
+            : 'الوحدة هنا هي اللي بتتختار لوحدها لما تختار الأداة وانت بتتمرن. اللي اتسجّل قبل كده مش بيتغيّر.'}
         </AppText>
 
         {options.map((v) => (
@@ -95,24 +124,26 @@ export default function LibraryExerciseScreen() {
                 {v.uses ? `اتلعب بيها ${countAr(v.uses, TIMES)}` : 'لسه ما اتلعبتش'}
               </AppText>
             </Pressable>
-            <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="الوحدة الافتراضية">
-              {UNITS.map((u) => {
-                const on = v.defaultUnit === u;
-                return (
-                  <Pressable
-                    key={u}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => setVariantDefaultUnit(v.id, u)}
-                    style={[styles.segBtn, on && styles.segOn]}
-                  >
-                    <AppText weight="bold" size={13} color={on ? colors.onAccent : colors.textSecondary}>
-                      {UNIT_LABEL[u]}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {timed ? null : (
+              <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="الوحدة الافتراضية">
+                {UNITS.map((u) => {
+                  const on = v.defaultUnit === u;
+                  return (
+                    <Pressable
+                      key={u}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setVariantDefaultUnit(v.id, u)}
+                      style={[styles.segBtn, on && styles.segOn]}
+                    >
+                      <AppText weight="bold" size={13} color={on ? colors.onAccent : colors.textSecondary}>
+                        {UNIT_LABEL[u]}
+                      </AppText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
             <IconButton label={`امسح ${v.equipment}`} onPress={() => confirmDeleteVariant(v.id, v.equipment)}>
               <CloseIcon size={14} />
             </IconButton>
@@ -194,6 +225,22 @@ const styles = StyleSheet.create({
   },
   segOn: {
     backgroundColor: colors.accent,
+  },
+  kind: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 3,
+  },
+  kindBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionGap: {
+    marginTop: 8,
   },
   grow: {
     flex: 1,

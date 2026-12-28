@@ -4,9 +4,11 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { NEW_EXERCISE_FIELDS } from '@/components/ExercisePickerSheet';
 import { PromptModal } from '@/components/PromptModal';
 import { Screen, ScreenHeader } from '@/components/Screen';
 import { createExercise, createProgram, getLibraryExercises } from '@/db/library';
+import type { ExerciseKind } from '@/db/schema';
 import { useDbQuery } from '@/db/useDbQuery';
 import { getPrograms } from '@/db/workout';
 import { countAr, DAYS, EXERCISES, TIMES, TOOLS } from '@/lib/arabic';
@@ -87,6 +89,7 @@ export default function ProgramsScreen() {
                       {e.name}
                     </AppText>
                     <AppText size={12} color={colors.muted}>
+                      {e.kind === 'time' ? 'بالوقت · ' : ''}
                       {countAr(e.variantCount, TOOLS)}
                       {e.uses ? ` · اتلعب ${countAr(e.uses, TIMES)}` : ''}
                     </AppText>
@@ -113,14 +116,11 @@ export default function ProgramsScreen() {
       <PromptModal
         visible={prompt === 'library'}
         title="تمرين جديد"
-        fields={[
-          { key: 'name', label: 'اسم التمرين', placeholder: 'مثلاً: رفرفة أمامي' },
-          { key: 'muscle', label: 'العضلة', placeholder: 'مثلاً: كتف' },
-        ]}
+        fields={NEW_EXERCISE_FIELDS}
         submitLabel="ضيفه"
         onClose={() => setPrompt(null)}
-        onSubmit={({ name, muscle }) => {
-          const id = createExercise(name, muscle);
+        onSubmit={({ name, muscle, kind }) => {
+          const id = createExercise(name, muscle, kind as ExerciseKind);
           router.push({ pathname: '/library/[exerciseId]', params: { exerciseId: id } });
         }}
       />

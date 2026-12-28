@@ -11,14 +11,20 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { personalRecords, toPoints, type PersonalRecord, type ProgressPoint } from '@/features/progress/stats';
 import { countAr, REPS } from '@/lib/arabic';
 import { relativeDateAr, shortDateAr } from '@/lib/date';
-import { formatNumber } from '@/lib/number';
+import { formatDuration, formatNumber } from '@/lib/number';
 import { colors } from '@/theme';
 
-type Metric = 'weight' | 'e1rm' | 'reps';
-const METRIC_LABEL: Record<Metric, string> = { weight: 'أتقل وزن', e1rm: '1RM تقديري', reps: 'أكتر عدات' };
+type Metric = 'weight' | 'e1rm' | 'reps' | 'time';
+const METRIC_LABEL: Record<Metric, string> = {
+  weight: 'أتقل وزن',
+  e1rm: '1RM تقديري',
+  reps: 'أكتر عدات',
+  time: 'أطول وقت',
+};
 
-function seriesLabel(s: Series) {
-  return `${s.equipment ?? 'من غير أداة'} · ${UNIT_LABEL[s.unit]}`;
+function seriesLabel(s: Series, byTime: boolean) {
+  const equipment = s.equipment ?? 'من غير أداة';
+  return byTime ? equipment : `${equipment} · ${UNIT_LABEL[s.unit]}`;
 }
 
 export default function ExerciseProgressScreen() {
@@ -39,14 +45,23 @@ export default function ExerciseProgressScreen() {
     );
   }
 
+  const byTime = exercise?.kind === 'time';
   const points = toPoints(current.sessions, current.unit);
   const hasWeight = points.some((p) => p.maxWeight != null);
-  // Never mix units: 1RM exists only for kg, and plate series show plates.
-  const metrics: Metric[] = hasWeight ? (current.unit === 'kg' ? ['weight', 'e1rm', 'reps'] : ['weight', 'reps']) : ['reps'];
+  const hasDuration = points.some((p) => p.maxDuration != null);
+  // Timed exercises chart their longest set. Never mix units: 1RM exists only for kg.
+  const metrics: Metric[] = hasDuration
+    ? ['time']
+    : hasWeight
+      ? current.unit === 'kg'
+        ? ['weight', 'e1rm', 'reps']
+        : ['weight', 'reps']
+      : ['reps'];
   const metric = metricChoice && metrics.includes(metricChoice) ? metricChoice : metrics[0];
   const prs = personalRecords(points);
 
-  const valueOf = (p: ProgressPoint) => (metric === 'weight' ? p.maxWeight : metric === 'e1rm' ? p.e1rm : p.maxReps);
+  const valueOf = (p: ProgressPoint) =>
+    metric === 'time' ? p.maxDuration : metric === 'weight' ? p.maxWeight : metric === 'e1rm' ? p.e1rm : p.maxReps;
   const chartPoints = points
     .filter((p) => valueOf(p) != null)
     .map((p) => ({
@@ -54,7 +69,7 @@ export default function ExerciseProgressScreen() {
       value: valueOf(p)!,
       detail: metric === 'weight' && p.repsAtMax != null ? `× ${p.repsAtMax}` : undefined,
     }));
-  const chartUnit = metric === 'reps' ? 'عدة' : UNIT_LABEL[current.unit];
+  const chartUnit = metric === 'time' ? '' : metric === 'reps' ? 'عدة' : UNIT_LABEL[current.unit];
 
   return (
     <Screen>
@@ -63,12 +78,12 @@ export default function ExerciseProgressScreen() {
         {series.length > 1 ? (
           <View style={styles.chips}>
             {series.map((s) => (
-              <Chip key={s.key} label={seriesLabel(s)} on={s.key === current.key} onPress={() => setSeriesKey(s.key)} />
+              <Chip key={s.key} label={seriesLabel(s, byTime)} on={s.key === current.key} onPress={() => setSeriesKey(s.key)} />
             ))}
           </View>
         ) : (
           <AppText size={13} color={colors.muted}>
-            {seriesLabel(current)}
+            {seriesLabel(current, byTime)}
           </AppText>
         )}
 
@@ -90,7 +105,13 @@ export default function ExerciseProgressScreen() {
               ))}
             </View>
           ) : null}
-          {chartPoints.length ? <LineChart points={chartPoints} unitLabel={chartUnit} /> : null}
+          {chartPoints.length ? (
+            <LineChart
+              points={chartPoints}
+              unitLabel={chartUnit}
+              formatValue={metric === 'time' ? formatDuration : undefined}
+            />
+          ) : null}
           {metric === 'e1rm' ? (
             <AppText size={11} color={colors.muted}>
               1RM = الوزن × (1 + العدات ÷ 30)
@@ -113,7 +134,10 @@ export default function ExerciseProgressScreen() {
           {current.unit === 'kg' && prs.e1rm ? (
             <PrTile label="1RM تقديري" value={`${formatNumber(Math.round(prs.e1rm.value * 10) / 10)} kg`} record={prs.e1rm} />
           ) : null}
-          {prs.reps ? <PrTile label="أكتر عدات" value={countAr(prs.reps.value, REPS)} record={prs.reps} /> : null}
+          {prs.duration ? <PrTile label="أطول وقت" value={formatDuration(prs.duration.value)} record={prs.duration} /> : null}
+          {prs.reps && !hasDuration ? (
+            <PrTile label="أكتر عدات" value={countAr(prs.reps.value, REPS)} record={prs.reps} />
+          ) : null}
         </View>
 
         <AppText weight="extrabold" size={17}>
@@ -126,9 +150,11 @@ export default function ExerciseProgressScreen() {
                 {shortDateAr(p.date)}
               </AppText>
               <AppText weight="bold" size={14} style={styles.grow}>
-                {p.maxWeight != null
-                  ? `${formatNumber(p.maxWeight)} ${UNIT_LABEL[current.unit]} × ${p.repsAtMax ?? '–'}`
-                  : countAr(p.maxReps ?? 0, REPS)}
+                {p.maxDuration != null
+                  ? formatDuration(p.maxDuration)
+                  : p.maxWeight != null
+                    ? `${formatNumber(p.maxWeight)} ${UNIT_LABEL[current.unit]} × ${p.repsAtMax ?? '–'}`
+                    : countAr(p.maxReps ?? 0, REPS)}
               </AppText>
               {p.e1rm != null ? (
                 <AppText size={12} color={colors.muted}>

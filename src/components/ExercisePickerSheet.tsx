@@ -6,11 +6,27 @@ import { colors } from '@/theme';
 import { AppText } from './AppText';
 import { Button, IconButton } from './Button';
 import { CloseIcon } from './Icon';
+import type { PromptField } from './PromptModal';
+
+/** Fields of the "new exercise" dialog (PromptModal) wherever a library exercise can be created. */
+export const NEW_EXERCISE_FIELDS: PromptField[] = [
+  { key: 'name', label: 'اسم التمرين', placeholder: 'مثلاً: بلانك' },
+  { key: 'muscle', label: 'العضلة', placeholder: 'مثلاً: بطن' },
+  {
+    key: 'kind',
+    label: 'بيتقاس بإيه؟',
+    initial: 'reps',
+    options: [
+      { value: 'reps', label: 'وزن × عدات' },
+      { value: 'time', label: 'وقت (كارديو / بلانك)' },
+    ],
+  },
+];
 
 type Props = {
   visible: boolean;
   title: string;
-  options: { id: number; name: string; muscle: string | null }[];
+  options: { id: number; name: string; muscle: string | null; kind?: string }[];
   onPick: (exerciseId: number) => void;
   onClose: () => void;
   /** Shows a "+ تمرين جديد" button (library entry) at the bottom. */
@@ -49,9 +65,9 @@ export function ExercisePickerSheet({ visible, title, options, onPick, onClose, 
                     <AppText weight="bold" size={16}>
                       {e.name}
                     </AppText>
-                    {e.muscle ? (
+                    {e.muscle || e.kind === 'time' ? (
                       <AppText size={12} color={colors.muted}>
-                        {e.muscle}
+                        {[e.muscle, e.kind === 'time' ? 'بالوقت' : null].filter(Boolean).join(' · ')}
                       </AppText>
                     ) : null}
                   </View>

@@ -34,7 +34,16 @@ export type LinePoint = { label: string; value: number; detail?: string };
  * Single-series line chart. Tap or drag across it to read any point (defaults to the latest).
  * Laid out left-to-right (time axis) inside the RTL app.
  */
-export function LineChart({ points, unitLabel }: { points: LinePoint[]; unitLabel: string }) {
+export function LineChart({
+  points,
+  unitLabel,
+  formatValue = fmt,
+}: {
+  points: LinePoint[];
+  unitLabel: string;
+  /** How values (readout and axis) are written, e.g. seconds as mm:ss. */
+  formatValue?: (n: number) => string;
+}) {
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const active = selected ?? points.length - 1;
@@ -63,7 +72,7 @@ export function LineChart({ points, unitLabel }: { points: LinePoint[]; unitLabe
     <View>
       <View style={styles.readout}>
         <AppText weight="extrabold" size={24}>
-          {fmt(cur.value)} {unitLabel}
+          {formatValue(cur.value)} {unitLabel}
         </AppText>
         <AppText size={13} color={colors.muted}>
           {[cur.label, cur.detail].filter(Boolean).join(' · ')}
@@ -78,7 +87,7 @@ export function LineChart({ points, unitLabel }: { points: LinePoint[]; unitLabe
         onResponderGrant={pick}
         onResponderMove={pick}
         onResponderTerminationRequest={() => true}
-        accessibilityLabel={`رسم بياني: من ${fmt(values[0])} لـ ${fmt(values[values.length - 1])} ${unitLabel}`}
+        accessibilityLabel={`رسم بياني: من ${formatValue(values[0])} لـ ${formatValue(values[values.length - 1])} ${unitLabel}`}
       >
         {width > 0 ? (
           <Svg width={width} height={PLOT_HEIGHT}>
@@ -107,7 +116,7 @@ export function LineChart({ points, unitLabel }: { points: LinePoint[]; unitLabe
         {width > 0
           ? ticks.map((t) => (
               <AppText key={t} size={11} color={colors.muted} style={[styles.yLabel, { top: y(t) - 9 }]}>
-                {fmt(t)}
+                {formatValue(t)}
               </AppText>
             ))
           : null}

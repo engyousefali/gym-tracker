@@ -1,6 +1,6 @@
 import { and, asc, countDistinct, desc, eq, exists, inArray, isNotNull, max, sql } from 'drizzle-orm';
 
-import type { SessionSets } from '@/features/progress/stats';
+import type { SessionSets, SetLite } from '@/features/progress/stats';
 
 import { db } from './client';
 import { exercises, sessionExercises, sessions, sets, variants, type Unit } from './schema';
@@ -75,7 +75,7 @@ export function getExerciseSeries(exerciseId: number): Series[] {
   if (blocks.length === 0) return [];
 
   const setRows = db
-    .select({ seId: sets.sessionExerciseId, weight: sets.weight, reps: sets.reps })
+    .select({ seId: sets.sessionExerciseId, weight: sets.weight, reps: sets.reps, durationSeconds: sets.durationSeconds })
     .from(sets)
     .where(
       inArray(
@@ -85,10 +85,10 @@ export function getExerciseSeries(exerciseId: number): Series[] {
     )
     .orderBy(asc(sets.setNumber))
     .all();
-  const setsByBlock = new Map<number, { weight: number | null; reps: number | null }[]>();
+  const setsByBlock = new Map<number, SetLite[]>();
   for (const s of setRows) {
     if (!setsByBlock.has(s.seId)) setsByBlock.set(s.seId, []);
-    setsByBlock.get(s.seId)!.push({ weight: s.weight, reps: s.reps });
+    setsByBlock.get(s.seId)!.push({ weight: s.weight, reps: s.reps, durationSeconds: s.durationSeconds });
   }
 
   const series = new Map<string, Series>();

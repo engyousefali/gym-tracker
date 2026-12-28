@@ -8,6 +8,7 @@ import {
   sessionExercises,
   templateExercises,
   variants,
+  type ExerciseKind,
   type Unit,
 } from './schema';
 
@@ -161,6 +162,7 @@ export function getLibraryExercises() {
       id: exercises.id,
       name: exercises.name,
       muscle: exercises.muscle,
+      kind: exercises.kind,
       variantCount: count(variants.id),
       uses: sql<number>`coalesce(max(${usage.uses}), 0)`.mapWith(Number),
     })
@@ -176,11 +178,11 @@ function exerciseUses(exerciseId: number): number {
   return db.select({ n: count() }).from(sessionExercises).where(eq(sessionExercises.exerciseId, exerciseId)).get()!.n;
 }
 
-export function createExercise(name: string, muscle: string): number {
+export function createExercise(name: string, muscle: string, kind: ExerciseKind = 'reps'): number {
   try {
     return db
       .insert(exercises)
-      .values({ name: requireName(name, 'التمرين'), muscle: muscle.trim() || null })
+      .values({ name: requireName(name, 'التمرين'), muscle: muscle.trim() || null, kind })
       .returning({ id: exercises.id })
       .get().id;
   } catch (e) {
@@ -197,6 +199,11 @@ export function updateExercise(exerciseId: number, name: string, muscle: string)
   } catch (e) {
     friendly(e, 'فيه تمرين بنفس الاسم');
   }
+}
+
+/** Reps or time. Logged sets keep their numbers; only how the exercise is shown and entered changes. */
+export function setExerciseKind(exerciseId: number, kind: ExerciseKind) {
+  db.update(exercises).set({ kind }).where(eq(exercises.id, exerciseId)).run();
 }
 
 /** Only for exercises never logged; removing it also takes it out of the day templates. */

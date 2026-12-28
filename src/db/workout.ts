@@ -217,7 +217,7 @@ export function moveSessionExercise(sessionId: number, sessionExerciseId: number
 }
 
 /**
- * Ends a workout: drops sets left completely empty (no weight, no reps), renumbers the rest,
+ * Ends a workout: drops sets left completely empty (no weight, reps or time), renumbers the rest,
  * and sets ended_at plus, for live workouts, the duration since it started.
  */
 export function finishSession(sessionId: number) {
@@ -235,7 +235,14 @@ export function finishSession(sessionId: number) {
       .from(sessionExercises)
       .where(eq(sessionExercises.sessionId, sessionId));
     tx.delete(sets)
-      .where(and(inArray(sets.sessionExerciseId, ownExercises), isNull(sets.weight), isNull(sets.reps)))
+      .where(
+        and(
+          inArray(sets.sessionExerciseId, ownExercises),
+          isNull(sets.weight),
+          isNull(sets.reps),
+          isNull(sets.durationSeconds),
+        ),
+      )
       .run();
     renumberSets(tx, sessionId);
     tx.update(sessions).set({ endedAt: now.toISOString(), durationSeconds }).where(eq(sessions.id, sessionId)).run();
@@ -316,6 +323,7 @@ export function getSessionExercise(sessionExerciseId: number) {
       variantId: sessionExercises.variantId,
       unit: sessionExercises.unit,
       name: exercises.name,
+      kind: exercises.kind,
     })
     .from(sessionExercises)
     .innerJoin(exercises, eq(exercises.id, sessionExercises.exerciseId))
@@ -393,15 +401,21 @@ export function setUnit(sessionExerciseId: number, unit: Unit) {
   db.update(sessionExercises).set({ unit }).where(eq(sessionExercises.id, sessionExerciseId)).run();
 }
 
-/** "Last time" for a piece of equipment: the latest other session that logged sets with it. */
-export function getLastPerformance(variantId: number, excludeSessionId: number) {
+/**
+ * "Last time" for a piece of equipment: the latest other session that logged sets with it. For an
+ * exercise done without equipment (variantId null, e.g. plank), pass exerciseId to match those sessions.
+ */
+export function getLastPerformance(variantId: number | null, excludeSessionId: number, exerciseId?: number) {
+  if (variantId == null && exerciseId == null) return null;
+  const same =
+    variantId != null
+      ? eq(sessionExercises.variantId, variantId)
+      : and(eq(sessionExercises.exerciseId, exerciseId!), isNull(sessionExercises.variantId));
   const last = db
     .select({ id: sessionExercises.id, unit: sessionExercises.unit, date: sessions.date })
     .from(sessionExercises)
     .innerJoin(sessions, eq(sessions.id, sessionExercises.sessionId))
-    .where(
-      and(eq(sessionExercises.variantId, variantId), ne(sessionExercises.sessionId, excludeSessionId), hasSets),
-    )
+    .where(and(same, ne(sessionExercises.sessionId, excludeSessionId), hasSets))
     .orderBy(desc(sessions.date), desc(sessions.id))
     .limit(1)
     .get();
@@ -418,11 +432,15 @@ export function getSets(sessionExerciseId: number) {
     .all();
 }
 
-/** Adds the next set, pre-filled with the previous set's weight and reps. */
-export function addSet(sessionExerciseId: number, restSeconds: number | null = null) {
+/**
+ * Adds the next set, pre-filled with the previous set's weight and reps. A timed set's duration is
+ * left empty for its stopwatch. Returns the new set's id.
+ */
+export function addSet(sessionExerciseId: number, restSeconds: number | null = null): number {
   const existing = getSets(sessionExerciseId);
   const prev = existing[existing.length - 1];
-  db.insert(sets)
+  return db
+    .insert(sets)
     .values({
       sessionExerciseId,
       setNumber: existing.length + 1,
@@ -430,10 +448,14 @@ export function addSet(sessionExerciseId: number, restSeconds: number | null = n
       reps: prev?.reps ?? null,
       restSeconds,
     })
-    .run();
+    .returning({ id: sets.id })
+    .get().id;
 }
 
-export function updateSet(setId: number, values: { weight?: number | null; reps?: number | null }) {
+export function updateSet(
+  setId: number,
+  values: { weight?: number | null; reps?: number | null; durationSeconds?: number | null },
+) {
   db.update(sets).set(values).where(eq(sets.id, setId)).run();
 }
 

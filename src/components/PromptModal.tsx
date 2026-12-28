@@ -6,7 +6,14 @@ import { colors, fonts } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
 
-export type PromptField = { key: string; label: string; placeholder?: string; initial?: string };
+export type PromptField = {
+  key: string;
+  label: string;
+  placeholder?: string;
+  initial?: string;
+  /** Makes the field a choice between these buttons instead of a text input. */
+  options?: { value: string; label: string }[];
+};
 
 type Props = {
   visible: boolean;
@@ -54,17 +61,38 @@ export function PromptModal({ visible, title, fields, submitLabel = 'حفظ', on
               <AppText size={13} color={colors.muted}>
                 {f.label}
               </AppText>
-              <TextInput
-                value={values[f.key] ?? ''}
-                onChangeText={(t) => setValues((v) => ({ ...v, [f.key]: t }))}
-                placeholder={f.placeholder}
-                placeholderTextColor={colors.muted}
-                autoFocus={i === 0}
-                returnKeyType={i === fields.length - 1 ? 'done' : 'next'}
-                onSubmitEditing={i === fields.length - 1 ? submit : undefined}
-                accessibilityLabel={f.label}
-                style={styles.input}
-              />
+              {f.options ? (
+                <View style={styles.choice} accessibilityRole="radiogroup" accessibilityLabel={f.label}>
+                  {f.options.map((o) => {
+                    const on = (values[f.key] ?? f.initial) === o.value;
+                    return (
+                      <Pressable
+                        key={o.value}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                        onPress={() => setValues((v) => ({ ...v, [f.key]: o.value }))}
+                        style={[styles.choiceBtn, on && styles.choiceOn]}
+                      >
+                        <AppText weight="bold" size={14} color={on ? colors.onAccent : colors.textSecondary}>
+                          {o.label}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : (
+                <TextInput
+                  value={values[f.key] ?? ''}
+                  onChangeText={(t) => setValues((v) => ({ ...v, [f.key]: t }))}
+                  placeholder={f.placeholder}
+                  placeholderTextColor={colors.muted}
+                  autoFocus={i === 0}
+                  returnKeyType={i === fields.length - 1 ? 'done' : 'next'}
+                  onSubmitEditing={i === fields.length - 1 ? submit : undefined}
+                  accessibilityLabel={f.label}
+                  style={styles.input}
+                />
+              )}
             </View>
           ))}
           {error ? (
@@ -109,6 +137,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontFamily: fonts.regular,
     fontSize: 16,
+  },
+  choice: {
+    flexDirection: 'row',
+    backgroundColor: colors.background,
+    borderRadius: 12,
+    padding: 3,
+  },
+  choiceBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choiceOn: {
+    backgroundColor: colors.accent,
   },
   actions: {
     flexDirection: 'row',

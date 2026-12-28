@@ -7,7 +7,8 @@ The full spec is in `DOCUMENTATION.md` (written in Egyptian Arabic). Read it bef
 
 - Build in the order of the roadmap at the end of `DOCUMENTATION.md` ("نبدأ عملي إزاي"). One step at a time.
 - At the start of a session, check the checklist in `DOCUMENTATION.md` to see which step is next.
-- When a step is done: run `npx tsc --noEmit`, fix errors, tick its checkbox in `DOCUMENTATION.md`, and summarize what changed.
+- When a step is done: run `npx tsc --noEmit` and `npm test`, fix errors, tick its checkbox in `DOCUMENTATION.md`, and summarize what changed.
+- Tests: `tests/*.test.mts` run the real `src/` modules in Node 24 on an in-memory SQLite (`tests/harness.mts`). Add one for new DB logic.
 - Ask before adding a dependency that is not in the stack below. Install Expo packages with `npx expo install`.
 - Git: `main` on https://github.com/engyousefali/gym-tracker (private). Commit messages in English.
 - Explain things to me in Egyptian Arabic; keep code, identifiers and commit messages in English.
@@ -37,6 +38,7 @@ The full spec is in `DOCUMENTATION.md` (written in Egyptian Arabic). Read it bef
 6. **Rest timer counts up.** It (re)starts from 0 when the user taps "+ مجموعة". The elapsed rest is saved as `rest_seconds` on the new set. Store `restStartedAt` (+ `pausedElapsed` for pause), never a running counter, so time survives the app being killed. Controls: pause / resume / reset. No timer for back-dated sessions.
 7. **Back-dated sessions** use the same flow with a chosen date and `source = 'manual'`; CSV import uses `source = 'imported'`.
 8. No week schedule: the user picks the program and day each time.
+9. **Timed exercises.** `exercises.kind` is `reps` or `time` (cardio, plank). Timed sets store `sets.duration_seconds` (stopwatch per set, start time in the store like the rest timer); no weight/unit shown, progress charts the longest set.
 
 ## UI
 

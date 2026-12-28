@@ -6,6 +6,10 @@ export type Unit = (typeof UNITS)[number];
 export const SESSION_SOURCES = ['live', 'manual', 'imported'] as const;
 export type SessionSource = (typeof SESSION_SOURCES)[number];
 
+// How an exercise is measured: weight × reps, or a duration (cardio, plank).
+export const EXERCISE_KINDS = ['reps', 'time'] as const;
+export type ExerciseKind = (typeof EXERCISE_KINDS)[number];
+
 // ---------- Library ----------
 
 export const exercises = sqliteTable(
@@ -14,6 +18,7 @@ export const exercises = sqliteTable(
     id: integer('id').primaryKey(),
     name: text('name').notNull(), // صدر مستوي
     muscle: text('muscle'), // صدر
+    kind: text('kind', { enum: EXERCISE_KINDS }).notNull().default('reps'),
   },
   (t) => [uniqueIndex('exercises_name_unique').on(t.name)],
 );
@@ -112,6 +117,7 @@ export const sets = sqliteTable(
     weight: real('weight'),
     reps: integer('reps'),
     restSeconds: integer('rest_seconds'), // rest before this set; NULL for the first set
+    durationSeconds: integer('duration_seconds'), // timed exercises (kind = 'time')
   },
   (t) => [index('sets_session_exercise_idx').on(t.sessionExerciseId)],
 );

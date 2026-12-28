@@ -8,6 +8,13 @@
       "when": 1794538144953,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798415560533,
+      "tag": "0001_exercise_kind_duration",
+      "breakpoints": true
     }
   ]
 }

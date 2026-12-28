@@ -17,6 +17,7 @@ import { UNIT_LABEL } from '@/components/ExerciseCard';
 import { RestTimer } from '@/components/RestTimer';
 import { BottomBar, Screen, ScreenHeader } from '@/components/Screen';
 import { SetRow } from '@/components/SetRow';
+import { TimedSetRow } from '@/components/TimedSetRow';
 import { useDbQuery } from '@/db/useDbQuery';
 import {
   addSet,
@@ -77,8 +78,8 @@ export default function LogScreen() {
   const options = useDbQuery(() => (exerciseId != null ? getVariants(exerciseId) : []), [exerciseId]);
   const setList = useDbQuery(() => (currentId != null ? getSets(currentId) : []), [currentId]);
   const last = useDbQuery(
-    () => (variantId != null ? getLastPerformance(variantId, sessionId) : null),
-    [variantId, sessionId],
+    () => (exerciseId != null ? getLastPerformance(variantId ?? null, sessionId, exerciseId) : null),
+    [variantId, exerciseId, sessionId],
   );
 
   const [addingVariant, setAddingVariant] = useState(false);
@@ -134,9 +135,16 @@ export default function LogScreen() {
     setNewVariant('');
   };
 
+  // Measured by time (cardio, plank): duration instead of weight × reps, no unit.
+  const byTime = se.kind === 'time';
+
   const lastText = (() => {
-    if (!selected) return '';
-    if (!last) return `لسه ماعملتهوش بال${selected.equipment}`;
+    if (!selected && options.length > 0) return '';
+    if (!last) return selected ? `لسه ماعملتهوش بال${selected.equipment}` : 'لسه ماعملتهوش';
+    if (byTime) {
+      const parts = last.sets.map((s) => (s.durationSeconds != null ? formatDuration(s.durationSeconds) : '–'));
+      return `آخر مرة (${relativeDateAr(last.date)}): ${parts.join(' · ')}`;
+    }
     const parts = last.sets.map((s) =>
       s.weight != null ? `${formatNumber(s.weight)} × ${s.reps ?? '–'}` : `${s.reps ?? '–'}`,
     );
@@ -223,24 +231,26 @@ export default function LogScreen() {
             <AppText weight="extrabold" size={16}>
               المجموعات
             </AppText>
-            <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="وحدة الوزن">
-              {(['kg', 'plates'] as const).map((u) => {
-                const on = unit === u;
-                return (
-                  <Pressable
-                    key={u}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => setUnit(se.id, u)}
-                    style={[styles.segBtn, on && styles.segOn]}
-                  >
-                    <AppText weight={on ? 'extrabold' : 'bold'} size={14} color={on ? colors.onAccent : colors.textSecondary}>
-                      {UNIT_LABEL[u]}
-                    </AppText>
-                  </Pressable>
-                );
-              })}
-            </View>
+            {byTime ? null : (
+              <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="وحدة الوزن">
+                {(['kg', 'plates'] as const).map((u) => {
+                  const on = unit === u;
+                  return (
+                    <Pressable
+                      key={u}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setUnit(se.id, u)}
+                      style={[styles.segBtn, on && styles.segOn]}
+                    >
+                      <AppText weight={on ? 'extrabold' : 'bold'} size={14} color={on ? colors.onAccent : colors.textSecondary}>
+                        {UNIT_LABEL[u]}
+                      </AppText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
           {/* Sets */}
@@ -249,13 +259,24 @@ export default function LogScreen() {
               <AppText size={12} color={colors.muted} style={styles.colNum}>
                 #
               </AppText>
-              <AppText size={12} color={colors.muted} style={styles.colInput}>
-                الوزن ({UNIT_LABEL[unit]})
-              </AppText>
-              <AppText size={12} color={colors.muted} style={styles.colInput}>
-                العدات
-              </AppText>
-              <View style={styles.colAction} />
+              {byTime ? (
+                <>
+                  <AppText size={12} color={colors.muted} style={styles.colInput}>
+                    الوقت
+                  </AppText>
+                  <View style={styles.colTimed} />
+                </>
+              ) : (
+                <>
+                  <AppText size={12} color={colors.muted} style={styles.colInput}>
+                    الوزن ({UNIT_LABEL[unit]})
+                  </AppText>
+                  <AppText size={12} color={colors.muted} style={styles.colInput}>
+                    العدات
+                  </AppText>
+                  <View style={styles.colAction} />
+                </>
+              )}
             </View>
 
             {setList.map((s, i) => (
@@ -269,7 +290,11 @@ export default function LogScreen() {
                     <View style={styles.restLine} />
                   </View>
                 ) : null}
-                <SetRow set={s} unitLabel={UNIT_LABEL[unit]} hint={last?.sets[i]} />
+                {byTime ? (
+                  <TimedSetRow set={s} hint={last?.sets[i]} />
+                ) : (
+                  <SetRow set={s} unitLabel={UNIT_LABEL[unit]} hint={last?.sets[i]} />
+                )}
               </View>
             ))}
 
@@ -392,6 +417,9 @@ const styles = StyleSheet.create({
   },
   colAction: {
     width: 44,
+  },
+  colTimed: {
+    width: 132, // stopwatch button + delete
   },
   setBlock: {
     gap: 8,

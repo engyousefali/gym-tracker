@@ -4,7 +4,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { ExercisePickerSheet } from '@/components/ExercisePickerSheet';
+import { ExercisePickerSheet, NEW_EXERCISE_FIELDS } from '@/components/ExercisePickerSheet';
 import { PromptModal } from '@/components/PromptModal';
 import { ReorderRow } from '@/components/ReorderRow';
 import { BottomBar, Screen, ScreenHeader } from '@/components/Screen';
@@ -18,6 +18,7 @@ import {
   removeTemplateExercise,
   renameDay,
 } from '@/db/library';
+import type { ExerciseKind } from '@/db/schema';
 import { useDbQuery } from '@/db/useDbQuery';
 import { getLibrary } from '@/db/workout';
 import { colors } from '@/theme';
@@ -110,13 +111,10 @@ export default function DayTemplateScreen() {
       <PromptModal
         visible={prompt === 'exercise'}
         title="تمرين جديد"
-        fields={[
-          { key: 'name', label: 'اسم التمرين' },
-          { key: 'muscle', label: 'العضلة' },
-        ]}
+        fields={NEW_EXERCISE_FIELDS}
         submitLabel="ضيفه"
         onClose={() => setPrompt(null)}
-        onSubmit={({ name, muscle }) => addTemplateExercise(dayId, createExercise(name, muscle))}
+        onSubmit={({ name, muscle, kind }) => addTemplateExercise(dayId, createExercise(name, muscle, kind as ExerciseKind))}
       />
     </Screen>
   );
